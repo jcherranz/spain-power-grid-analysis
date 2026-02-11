@@ -1,0 +1,52 @@
+{
+  "elements": [
+    {
+      "type": "node",
+      "id": 1001,
+      "lat": 40.42,
+      "lon": -3.71,
+      "tags": {
+        "power": "plant",
+        "name": "Solar Madrid",
+        "operator": "Iberdrola",
+        "plant:source": "solar",
+        "plant:output:electricity": "20 MW",
+        "voltage": "220000"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2001,
+      "center": {"lat": 40.43, "lon": -3.72},
+      "tags": {
+        "power": "substation",
+        "name": "SET Norte",
+        "operator": "REE",
+        "voltage": "400000",
+        "substation": "transmission"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 3001,
+      "center": {"lat": 40.41, "lon": -3.69},
+      "tags": {
+        "power": "plant",
+        "name": "Wind Farm East",
+        "operator": "Endesa",
+        "plant:source": "wind",
+        "plant:output:electricity": "50 MW"
+      },
+      "members": []
+    },
+    {
+      "type": "way",
+      "id": 4001,
+      "center": {"lat": 40.44, "lon": -3.73},
+      "tags": {
+        "power": "line",
+        "voltage": "400000"
+      }
+    }
+  ]
+}

@@ -15,159 +15,72 @@ This project uses three complementary documents:
 
 **Read order:** SENIOR_ENGINEER -> WORKFLOW_ORCHESTRATION -> AGENTS (this file) -> CLAUDE.md
 
-When in doubt:
-- Behavioral questions -> SENIOR_ENGINEER_PROMPT.md
-- Process questions -> WORKFLOW_ORCHESTRATION.md
-- Project-specific questions -> This file + CLAUDE.md
-
 ## Project Goal
 
-Extract and analyze power plants and substations in Spain using OpenStreetMap's Overpass API, with results exported to Excel/CSV.
+Extract and analyze power plants and substations in Spain using OpenStreetMap's Overpass API, with results exported to Excel/CSV/GeoJSON.
 
-**Current Focus:** Professional restart — establish documentation framework, then consolidate 4 overlapping analyzers into a unified, tested tool.
+**Current Status:** v2.0 rewrite complete. Unified package with CLI, 80 tests, no hardcoded IDs.
 
-## Kaizen Approach
+## Architecture
 
-This project follows **Kaizen** (continuous improvement) principles:
-- **One iteration per session** - Complete, test, document before next
-- **Measurable outcomes** - Every change has before/after metrics
-- **No regressions** - All tests must pass before committing
-- **Document everything** - Future agents need full context
-
-## Current Status (Last Updated: 2026-02-11)
-
-### What Works Now
-- `simple_power_analyzer.py` — queries Madrid bbox, finds plants + substations, calculates proximity connections, exports Excel/CSV
-- `substation_complete_analyzer.py` — 3-method search (relation members, power line tracing, proximity) for a hardcoded substation
-- `substation_network_tracer.py` — BFS traversal through connected substations
-- `test_connection.py` — integration test checking imports, internet, API, file creation
-
-### What Needs Work
-- 4 analyzers share duplicated logic (Overpass queries, Haversine, logging)
-- 3 analyzers hardcode OSM ID `170140947`
-- No unit tests
-- Windows-only automation scripts
-- Inconsistent path handling (`../logs`, `../outputs` vs `outputs/`)
+```
+src/power_grid/
+├── cli.py              # argparse CLI with region/substation subcommands
+├── models.py           # Plant, Substation, Connection, BBox, Coordinates
+├── overpass.py         # API client with retry, backoff, file-based cache
+├── geo.py              # Haversine, coordinate extraction, bbox math
+├── export.py           # Excel, CSV, GeoJSON output
+├── logging_config.py   # Centralized logging
+└── analyzers/
+    ├── region.py       # Bbox scan + proximity classification
+    └── substation.py   # Membership + line trace + BFS + proximity
+```
 
 ### Quality Metrics
 
-| Metric | Value | Target | Status |
-|--------|-------|--------|--------|
-| Unit tests | 0 | > 20 | Needs work |
-| Analyzers | 4 (overlapping) | 1 (unified) | Needs work |
-| Hardcoded IDs | 3 scripts | 0 | Needs work |
-| Cross-platform | Windows only | All | Needs work |
-
-## Project Architecture
-
-### Directory Structure
-```
-spain-power-grid-analysis/
-├── CLAUDE.md               ← Project context for AI agents
-├── README.md               ← Project overview
-├── Makefile                ← Build automation
-├── requirements.txt        ← Python dependencies
-├── .gitignore              ← Ignore patterns
-├── code/                   ← Source code (6 Python scripts)
-│   ├── simple_power_analyzer.py
-│   ├── substation_connection_analyzer.py
-│   ├── substation_complete_analyzer.py
-│   ├── substation_network_tracer.py
-│   ├── test_connection.py
-│   └── debug_coordinates.py
-├── docs/                   ← Documentation
-│   ├── SENIOR_ENGINEER_PROMPT.md
-│   ├── WORKFLOW_ORCHESTRATION.md
-│   ├── AGENTS_code_project.md  ← YOU ARE HERE
-│   ├── GITHUB_SETUP.md
-│   ├── README.md
-│   ├── lessons.md
-│   ├── todo.md
-│   └── ITERATION_LOG.md
-├── outputs/                ← Generated files (gitignored)
-└── logs/                   ← Runtime logs (gitignored)
-```
+| Metric | Value |
+|--------|-------|
+| Unit tests | 80 |
+| Analyzers | 2 modes (region scan, substation analysis) |
+| Hardcoded IDs | 0 (CLI arguments) |
+| Cross-platform | Yes (Makefile + python -m) |
+| Export formats | Excel, CSV, GeoJSON |
+| API resilience | Retry with backoff, 429 handling, opt-in cache |
 
 ## Project-Specific Rules
 
-> For general principles, see `docs/SENIOR_ENGINEER_PROMPT.md`.
-> For workflow, see `docs/WORKFLOW_ORCHESTRATION.md`.
-
 ### 1. Overpass API Etiquette
-- **Rate limiting:** Wait at least 1 second between queries. The public Overpass API has usage limits.
-- **Timeout handling:** Always set `[timeout:N]` in queries. Use 30s for simple queries, 60-120s for complex.
-- **Bbox format:** `south,west,north,east` — easy to confuse with other conventions.
-- **Filter proposed/construction:** Always add `[!"proposed"][!"construction"]` to avoid non-operational infrastructure.
+- **Rate limiting:** OverpassClient enforces min 1s between queries.
+- **Timeout handling:** Always set `[timeout:N]` in queries. Use 30s for simple queries, 120-180s for complex.
+- **Bbox format:** `south,west,north,east`.
+- **Filter proposed/construction:** Always add `[!"proposed"][!"construction"]`.
 
 ### 2. Coordinate Handling
 - OSM returns `lat,lon` (geographic standard: latitude first)
-- Bbox format is `south,west,north,east` (NOT `west,south,east,north`)
-- Distance calculations must use Haversine formula (flat-earth approximation is insufficient at Spain's scale)
+- GeoJSON uses `[lon, lat]` (per RFC 7946)
+- Bbox format is `south,west,north,east`
+- Single Haversine implementation in `geo.py` — never duplicate
 
-### 3. Documentation Updates
-- Update `docs/ITERATION_LOG.md` with every change (what, why, metrics)
-- Track work in `docs/todo.md`
-- Record mistakes in `docs/lessons.md`
-
-### 4. Testing Requirements
+### 3. Testing Requirements
 - All new code must have unit tests
-- Integration tests (API calls) must be skippable with `--no-network` or similar
-- Tests must not make actual API calls unless explicitly running integration tests
+- Tests must not make actual API calls (use mocks)
+- Run `make test` before committing
 
-## Iteration Workflow
-
-### Step 1: Read Current State
-1. Read `CLAUDE.md` (project context)
-2. Read `docs/AGENTS_code_project.md` (this file)
-3. Read `docs/ITERATION_LOG.md` — see what's been done
-4. Read `docs/todo.md` — see current priorities
-
-### Step 2: Plan Your Work
-1. Check todo.md for pending tasks
-2. Create a plan with checkable items
-3. Document expected outcomes
-
-### Step 3: Implement
-1. Make changes to code
-2. Add/update tests
-3. Run tests
-
-### Step 4: Document
-1. Update `docs/ITERATION_LOG.md` with results
-2. Update `docs/todo.md`
-
-### Step 5: Verify
-1. Check that all tests pass
-2. Verify quality didn't degrade
-3. Confirm documentation is complete
-
-## Common Pitfalls
-
-1. **API timeouts** — Overpass API can be slow or rate-limited. Always handle `requests.exceptions.Timeout` and retry with backoff.
-2. **Coordinate order** — OSM uses `lat,lon` but some formats expect `lon,lat`. Triple-check when building queries or exporting.
-3. **Hardcoded IDs** — Never hardcode OSM IDs in production code. They can change or be deleted by mappers.
-4. **Way vs Node coordinates** — Ways don't have direct coordinates; use `out center;` to get center point.
-5. **Empty results** — Some areas have no power infrastructure mapped in OSM. Always handle empty responses.
-6. **Relative paths** — Scripts use `../logs` and `../outputs` assuming CWD is `code/`. Use project-root-relative paths instead.
+### 4. Documentation Updates
+- Update `docs/ITERATION_LOG.md` with every change
+- Track work in `docs/todo.md`
 
 ## Useful Commands
 
 ```bash
-# Setup
-make setup                              # Install Python dependencies
-
-# Run analysis
-make analyze                            # Run simple power analyzer
-python code/simple_power_analyzer.py    # Direct execution
-
-# Test
-make test                               # Run all tests
-python code/test_connection.py          # Test dependencies + API
-
-# Clean
-make clean                              # Remove outputs and logs
+make setup          # Create venv and install
+make test           # Run 80 unit tests
+make analyze        # Region scan (Madrid)
+make analyze-sub    # Substation analysis (SET Los Vientos)
+make check          # Verify installation
+make clean          # Remove outputs
 ```
 
 ---
 
-**Remember:** Query → Analyze → Export. Keep it simple, keep it tested, keep it documented.
+**Remember:** Query -> Analyze -> Export. Keep it simple, keep it tested, keep it documented.

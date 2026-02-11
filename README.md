@@ -1,94 +1,74 @@
 # Spain Power Grid Analysis
 
-Extract and analyze power plants and substations in Spain using OpenStreetMap data via the Overpass API.
+Extract and analyze power plants and substations in Spain using OpenStreetMap data.
 
-## What It Does
+## What it does
 
-- Queries OpenStreetMap for power infrastructure (plants, substations, power lines)
-- Analyzes plant-to-substation connections using multiple methods (proximity, relation membership, network tracing)
-- Exports results to Excel and CSV with connection analysis
+1. Queries OpenStreetMap's Overpass API for power infrastructure (plants, substations, lines)
+2. Analyzes connections using multiple methods (proximity, membership, line tracing, BFS)
+3. Exports results to Excel, CSV, and GeoJSON
 
-## Architecture
-
-```
-Overpass API  →  Python analyzers  →  Excel/CSV output
-(OSM data)       (code/*.py)          (outputs/)
-```
-
-### Analyzers
-
-| Script | Approach |
-|--------|----------|
-| `simple_power_analyzer.py` | Bounding box query + proximity matching |
-| `substation_connection_analyzer.py` | Bbox expansion + relation members + line tracing |
-| `substation_complete_analyzer.py` | 3-method search (members, lines, proximity) |
-| `substation_network_tracer.py` | BFS network traversal through substations |
-
-## Setup
-
-### Requirements
-
-- Python 3.10+
-- Internet connection (Overpass API access)
-
-### Install
+## Quick Start
 
 ```bash
-# Clone
-git clone https://github.com/jcherranz/spain-power-grid-analysis.git
-cd spain-power-grid-analysis
-
-# Install dependencies
+# Setup
 make setup
-# or: python3 -m pip install -r requirements.txt
+
+# Run tests (80 tests, no API calls)
+make test
+
+# Analyze Madrid region
+python -m power_grid region --name madrid
+
+# Analyze a specific substation
+python -m power_grid substation 170140947
+
+# With caching (recommended for repeated runs)
+python -m power_grid --cache-dir cache/ region --name spain
 ```
 
-## Usage
+## CLI
 
 ```bash
-# Run the simple analyzer (Madrid metropolitan area)
-make analyze
-# or: python3 code/simple_power_analyzer.py
+# Region scan — find all plants and substations in an area
+python -m power_grid region --name madrid           # Named region
+python -m power_grid region --bbox "40.3,-3.8,40.5,-3.6"  # Custom bbox
 
-# Test dependencies and API connectivity
-make test
-# or: python3 code/test_connection.py
+# Substation analysis — find connected plants using 4 methods
+python -m power_grid substation 170140947            # OSM way ID
+python -m power_grid substation 170140947 --max-depth 15 --radius 20
 
-# Clean generated output
-make clean
+# Options
+python -m power_grid -v                   # Verbose logging
+python -m power_grid --cache-dir cache/   # Enable API cache
+python -m power_grid --format geojson     # Output format (excel/csv/geojson/all)
 ```
-
-Results are saved to `outputs/` as Excel (.xlsx) and CSV files.
 
 ## Project Structure
 
 ```
-spain-power-grid-analysis/
-├── CLAUDE.md             # Project context (for AI agents)
-├── README.md             # This file
-├── Makefile              # Build automation
-├── requirements.txt      # Python dependencies
-├── code/                 # Python source code
-├── docs/                 # Documentation framework
-│   ├── SENIOR_ENGINEER_PROMPT.md
-│   ├── WORKFLOW_ORCHESTRATION.md
-│   ├── AGENTS_code_project.md
-│   ├── GITHUB_SETUP.md
-│   ├── lessons.md
-│   ├── todo.md
-│   └── ITERATION_LOG.md
-├── outputs/              # Generated files (gitignored)
-└── logs/                 # Runtime logs (gitignored)
+src/power_grid/
+├── cli.py              # CLI with region/substation subcommands
+├── models.py           # Plant, Substation, Connection, BBox, Coordinates
+├── overpass.py         # API client with retry, backoff, caching
+├── geo.py              # Haversine, coordinate extraction
+├── export.py           # Excel, CSV, GeoJSON output
+└── analyzers/
+    ├── region.py       # Bbox scan + proximity classification
+    └── substation.py   # Membership + line tracing + BFS + proximity
 ```
-
-## Current Status
-
-This project is undergoing a professional restart. The original code (4 analyzers, 3 commits) works but has duplicate logic, hardcoded IDs, and no tests. The documentation framework is in place; code consolidation and testing are next.
-
-See `docs/todo.md` for the current backlog and `docs/ITERATION_LOG.md` for change history.
 
 ## Tech Stack
 
-- **Python 3** with requests, pandas, openpyxl
-- **OpenStreetMap Overpass API** for power infrastructure data
-- **Haversine formula** for distance calculations
+- Python 3.10+ with `requests`, `pandas`, `openpyxl`
+- OpenStreetMap Overpass API
+- 80 unit tests (`pytest`)
+
+## Development
+
+```bash
+make setup     # Create venv and install with dev dependencies
+make test      # Run tests
+make check     # Verify installation
+make clean     # Remove outputs
+```
