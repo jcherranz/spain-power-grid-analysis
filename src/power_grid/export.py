@@ -25,6 +25,9 @@ def connections_to_rows(connections: list[Connection]) -> list[dict]:
             "plant_operator": c.plant.operator,
             "plant_source": c.plant.source,
             "plant_output": c.plant.output,
+            "capacity_mw": c.plant.capacity_mw,
+            "registry_id": c.plant.registry_id,
+            "registry_source": c.plant.registry_source,
             "substation_id": c.substation.osm_id,
             "substation_type": c.substation.osm_type,
             "substation_name": c.substation.name,
@@ -33,6 +36,7 @@ def connections_to_rows(connections: list[Connection]) -> list[dict]:
             "distance_km": round(c.distance_km, 2),
             "connection_method": c.method,
             "likelihood": c.likelihood,
+            "confidence_tier": c.confidence_tier,
         }
         if c.plant.coords:
             row["plant_lat"] = c.plant.coords.lat
@@ -94,10 +98,14 @@ def save_geojson(connections: list[Connection], path: str) -> str:
                 },
                 "properties": {
                     "plant_name": c.plant.name,
+                    "plant_source": c.plant.source,
+                    "capacity_mw": c.plant.capacity_mw,
+                    "registry_source": c.plant.registry_source,
                     "substation_name": c.substation.name,
                     "distance_km": round(c.distance_km, 2),
                     "method": c.method,
                     "likelihood": c.likelihood,
+                    "confidence_tier": c.confidence_tier,
                 },
             }
             features.append(feature)

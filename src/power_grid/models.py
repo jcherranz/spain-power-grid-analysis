@@ -49,6 +49,9 @@ class Plant:
     output: str = ""
     voltage: str = ""
     coords: Coordinates | None = None
+    capacity_mw: float | None = None
+    registry_id: str = ""
+    registry_source: str = ""  # electra, ppm, osm_only
 
     @classmethod
     def from_osm_element(cls, element: dict) -> Plant:
@@ -109,3 +112,19 @@ class Connection:
     details: str = ""
     connecting_line_id: int | None = None
     member_role: str = ""
+    confidence_tier: str = ""  # A, B, C, D
+
+
+@dataclass
+class RegistryPlant:
+    """A plant record from an official registry (Electra, PPM, etc.)."""
+
+    registry_id: str
+    name: str
+    capacity_mw: float
+    fuel_type: str  # wind, solar, hydro, gas, etc.
+    source: str  # "electra", "ppm"
+    autonomous_community: str = ""
+    province: str = ""
+    lat: float | None = None
+    lon: float | None = None

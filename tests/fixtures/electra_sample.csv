@@ -1,0 +1,11 @@
+Código;Nombre;Potencia (MW);Tecnología;Comunidad Autónoma;Provincia
+PRETOR-001;Parque Eólico Los Vientos;48.5;Eólica;Castilla y León;Burgos
+PRETOR-002;Central Solar Valdecaballeros;100.0;Solar Fotovoltaica;Extremadura;Badajoz
+PRETOR-003;Central Hidráulica Aldeadávila;1139.2;Hidráulica;Castilla y León;Salamanca
+PRETOR-004;Central Nuclear Almaraz;1049.0;Nuclear;Extremadura;Cáceres
+PRETOR-005;Parque Eólico Sierra del Madero;24.0;Eólica;Castilla y León;Soria
+PRETOR-006;Central Térmica Compostilla;1312.0;Carbón;Castilla y León;León
+PRETOR-007;Planta Solar Mula;494.0;Solar Fotovoltaica;Región de Murcia;Murcia
+PRETOR-008;Parque Eólico La Muela;50.0;Eólica;Aragón;Zaragoza
+PRETOR-009;Central Ciclo Combinado San Roque;800.0;Ciclo Combinado;Andalucía;Cádiz
+PRETOR-010;Planta Biomasa Briviesca;16.0;Biomasa;Castilla y León;Burgos
