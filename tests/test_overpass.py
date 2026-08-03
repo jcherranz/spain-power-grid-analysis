@@ -114,3 +114,37 @@ class TestOverpassClient:
             result = client.query("test")
 
         assert result == {"elements": []}
+
+    def test_fallback_to_next_endpoint(self):
+        fail = requests.exceptions.RequestException("boom")
+        ok_resp = MagicMock()
+        ok_resp.status_code = 200
+        ok_resp.json.return_value = {"elements": [{"id": 1}]}
+        ok_resp.raise_for_status = MagicMock()
+
+        with patch(
+            "power_grid.overpass.requests.post",
+            side_effect=[fail, ok_resp],
+        ) as mock_post:
+            with patch("power_grid.overpass.time.sleep"):
+                client = OverpassClient(
+                    min_interval=0,
+                    max_retries=2,
+                    overpass_urls=["https://a.test/api/interpreter", "https://b.test/api/interpreter"],
+                )
+                result = client.query("test")
+
+        assert result == {"elements": [{"id": 1}]}
+        assert mock_post.call_count == 2
+        assert mock_post.call_args_list[0].args[0] == "https://a.test/api/interpreter"
+        assert mock_post.call_args_list[1].args[0] == "https://b.test/api/interpreter"
+
+    def test_reads_endpoints_from_env(self):
+        with patch.dict(
+            os.environ,
+            {"POWER_GRID_OVERPASS_URLS": "https://one/api/interpreter, https://two/api/interpreter"},
+            clear=False,
+        ):
+            client = OverpassClient(min_interval=0)
+
+        assert client.overpass_urls == ["https://one/api/interpreter", "https://two/api/interpreter"]
